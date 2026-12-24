@@ -106,10 +106,10 @@ def stop_openbot(reason):
         try:
             os.killpg(p.pid, signal.SIGTERM)
             try:
-                p.wait(timeout=20)
+                p.wait(timeout=10)  # renovacao(15)+rede(10)+parada(10+5) cabe no lease de 45 s
             except subprocess.TimeoutExpired:
                 os.killpg(p.pid, signal.SIGKILL)
-                p.wait(timeout=10)
+                p.wait(timeout=5)
         except ProcessLookupError:
             pass
         S["last_action"] = "stop:" + reason
@@ -152,6 +152,9 @@ def evaluate():
                 return
             if code == 200 and d.get("granted") and holds_lease(d):
                 S["fencing_token"] = d.get("token")
+                if d.get("preempt_by"):
+                    go_standby("no_prioritario_pediu_a_vez", release=True)
+                    return
                 if not openbot_running() and time.time() - S["proc_started"] > 30:
                     start_openbot()  # reinicia se o OpenBot caiu e ainda temos o lease
                 return
@@ -220,6 +223,8 @@ def poll_loop():
                             code, d = arbiter("renew", {"node": ARBITER_NODE, "token": S["fencing_token"]})
                             if not (code == 200 and d.get("granted") and holds_lease(d)):
                                 go_standby("lease_perdido")
+                            elif d.get("preempt_by"):
+                                go_standby("no_prioritario_pediu_a_vez", release=True)
                         except Exception:
                             go_standby("renew_falhou")
 
