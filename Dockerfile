@@ -1,4 +1,4 @@
-FROM ghcr.io/nightly-labs/openbot:0.89.0
+FROM ghcr.io/nightly-labs/openbot:0.97.0@sha256:8d8f7e7f1375f1aa2b0bc7b479888d819c5a209c3abcc611f82c639aead3e36e
 
 # Wrapper HTTP + controlador STANDBY do 3o no (Render Free).
 # O entrypoint original (tini -- openbot-container) e substituido pelo controlador,
